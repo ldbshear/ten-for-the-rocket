@@ -95,6 +95,7 @@ export class SpaceScene extends Phaser.Scene {
   private starTapCooldownUntil = 0;
   // Tap flyby: let the kid see the wiggles STOP, then hold the reward
   private FLYBY_TAP_REWARD_HOLD_MS = 900; // tweak: 700–1200 feels good
+  private readonly PLANET_BASE_SCALE = 0.42;
 
   // Random aliens (tap mode)
   private usedAliens = new Set<string>();
@@ -804,11 +805,11 @@ export class SpaceScene extends Phaser.Scene {
     this.triggerAutoplayAmbientForTrip(this.travelIndex);
 
     const w = this.scale.width;
-    const h = this.scale.height;
 
-    const planet = this.add.image(w + 300, h * 0.72, key);
+    const planet = this.add.image(w + 300, 0, key);
     planet.setDepth(5);
-    planet.setScale(0.42);
+    this.fitPlanetAboveBottom(planet);
+    planet.setY(this.getSafePlanetY(planet));
 
     await this.tweenAsync({
       targets: planet,
@@ -818,6 +819,26 @@ export class SpaceScene extends Phaser.Scene {
     });
 
     return { key, planet };
+  }
+
+  private fitPlanetAboveBottom(planet: Phaser.GameObjects.Image) {
+    const maxPlanetHeight = this.scale.height * 0.48;
+    const safeScale = Math.min(this.PLANET_BASE_SCALE, maxPlanetHeight / planet.height);
+    planet.setScale(safeScale);
+  }
+
+  private getBottomSafePadding() {
+    return Math.max(72, this.scale.height * 0.12);
+  }
+
+  private getSafePlanetY(planet: Phaser.GameObjects.Image) {
+    const preferredY = this.scale.height * 0.66;
+    const lowestCenterY = this.scale.height - this.getBottomSafePadding() - planet.displayHeight / 2;
+    return Math.min(preferredY, lowestCenterY);
+  }
+
+  private getFlybyAstronautY(planet: Phaser.GameObjects.Image) {
+    return Math.max(this.scale.height * 0.38, planet.y - planet.displayHeight * 0.32);
   }
 
   private async exitRocketCartwheelToPlanet(planet: Phaser.GameObjects.Image, astronautFullKey: string) {
@@ -1099,7 +1120,8 @@ export class SpaceScene extends Phaser.Scene {
     const w = this.scale.width;
     const h = this.scale.height;
 
-    const c = this.add.container(w - 150, h - 90).setDepth(10000).setScrollFactor(0);
+    const buttonY = h - this.getBottomSafePadding() - 34;
+    const c = this.add.container(w - 150, buttonY).setDepth(10000).setScrollFactor(0);
 
     const g = this.add.graphics();
     g.fillStyle(0x000000, 0.35);
@@ -1123,7 +1145,7 @@ export class SpaceScene extends Phaser.Scene {
     c.add([g, t, hit]);
 
     this.scale.on("resize", (size: Phaser.Structs.Size) => {
-      c.setPosition(size.width - 150, size.height - 90);
+      c.setPosition(size.width - 150, size.height - this.getBottomSafePadding() - 34);
     });
 
     return c;
@@ -1288,8 +1310,9 @@ export class SpaceScene extends Phaser.Scene {
       w.planet.setVisible(true);
       w.astronaut.setVisible(true);
 
-      w.planet.setPosition(this.scale.width + 260, 420);
-      w.astronaut.setPosition(this.scale.width + 260, 300);
+      this.fitPlanetAboveBottom(w.planet);
+      w.planet.setPosition(this.scale.width + 260, this.getSafePlanetY(w.planet));
+      w.astronaut.setPosition(this.scale.width + 260, this.getFlybyAstronautY(w.planet));
 
       const viewX = this.scale.width * 0.62;
 
@@ -1350,8 +1373,9 @@ export class SpaceScene extends Phaser.Scene {
       w.astronaut.setVisible(true);
 
       // bring them in
-      w.planet.setPosition(this.scale.width + 260, 420);
-      w.astronaut.setPosition(this.scale.width + 260, 300);
+      this.fitPlanetAboveBottom(w.planet);
+      w.planet.setPosition(this.scale.width + 260, this.getSafePlanetY(w.planet));
+      w.astronaut.setPosition(this.scale.width + 260, this.getFlybyAstronautY(w.planet));
 
       const viewX = this.scale.width * 0.62;
 
@@ -1374,7 +1398,7 @@ export class SpaceScene extends Phaser.Scene {
       // cleanup hint
       pulseTween?.stop();
       swayTween?.stop();
-      w.planet.setScale(0.42); // restore (matches your planet scale)
+      this.fitPlanetAboveBottom(w.planet);
       w.astronaut.setAngle(0);
 
       let rewardAlien: Phaser.GameObjects.Image | null = null;

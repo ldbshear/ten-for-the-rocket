@@ -16,6 +16,7 @@
 html, body, #app {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -45,6 +46,7 @@ h1 {
 #app {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   max-width: none;      /* remove template restriction */
   margin: 0;
   padding: 0;           /* remove template padding */
